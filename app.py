@@ -1,8 +1,8 @@
-import ollama
-import streamlit as st
+import os
+import gradio as gr
+from huggingface_hub import InferenceClient
 
-
-MODEL = "OmCodellama:latest"
+MODEL = "Qwen/Qwen2.5-Coder-7B-Instruct"
 
 TASK_PROMPTS = {
     "Generate Code": (
@@ -26,35 +26,53 @@ TASK_PROMPTS = {
     ),
 }
 
-
-st.set_page_config(page_title="CodeLlama Code Assistant", page_icon="🤖", layout="wide")
-
-st.title("CodeLlama Code Assistant")
-st.caption("Local AI coding assistant powered by Ollama")
-
-task = st.selectbox("Task type", list(TASK_PROMPTS))
-prompt = st.text_area(
-    "Code or prompt",
-    height=260,
-    placeholder="Enter code to explain/debug/optimize, or describe code to generate...",
+client = InferenceClient(
+    model=MODEL,
+    token=os.getenv("HF_TOKEN")
 )
 
-if st.button("Generate Response", type="primary", use_container_width=True):
+def generate_response(task, prompt):
     if not prompt.strip():
-        st.warning("Please enter a prompt or code.")
-    else:
-        try:
-            with st.spinner("CodeLlama is generating a response..."):
-                response = ollama.chat(
-                    model=MODEL,
-                    messages=[
-                        {"role": "system", "content": TASK_PROMPTS[task]},
-                        {"role": "user", "content": prompt},
-                    ],
-                )
+        return "Please enter a prompt or code."
 
-            st.subheader("CodeLlama Output")
-            st.markdown(response["message"]["content"])
-        except Exception as exc:
-            st.error(f"Ollama request failed: {exc}")
-            st.info(f"Verify that Ollama is running and the model is available: ollama pull {MODEL}")
+    try:
+        response = client.chat_completion(
+            messages=[
+                {"role": "system", "content": TASK_PROMPTS[task]},
+                {"role": "user", "content": prompt},
+            ],
+            max_tokens=1024,
+        )
+        return response.choices[0].message.content
+
+    except Exception as exc:
+        return f"Request failed: {exc}\n\nCheck HF_TOKEN secret in Space Settings."
+
+with gr.Blocks(title="CodeLlama Code Assistant") as demo:
+    gr.Markdown("# 🤖 CodeLlama Code Assistant")
+    gr.Markdown("Local AI coding assistant powered by Ollama - Gradio version for Hugging Face")
+
+    task = gr.Dropdown(
+        label="Task type",
+        choices=list(TASK_PROMPTS.keys()),
+        value="Generate Code"
+    )
+
+    prompt = gr.Textbox(
+        label="Code or prompt",
+        lines=12,
+        placeholder="Enter code to explain/debug/optimize, or describe code to generate..."
+    )
+
+    btn = gr.Button("Generate Response", variant="primary")
+
+    output = gr.Markdown(label="CodeLlama Output")
+
+    btn.click(
+        fn=generate_response,
+        inputs=[task, prompt],
+        outputs=output
+    )
+
+if __name__ == "__main__":
+    demo.launch()
