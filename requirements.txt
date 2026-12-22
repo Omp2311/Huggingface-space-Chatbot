@@ -21,3 +21,4 @@ tiktoken
 gradio
 PyPDF2
 gradio
+ollama
