@@ -3,7 +3,7 @@ import spaces
 import gradio as gr
 from huggingface_hub import InferenceClient
 
-MODEL = "Qwen/Qwen2.5-Coder-7B-Instruct"
+MODEL = "Qwen/Qwen2.5-Coder-32B-Instruct"
 
 TASK_PROMPTS = {
     "Generate Code": (
