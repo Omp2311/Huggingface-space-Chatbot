@@ -22,3 +22,6 @@ gradio
 PyPDF2
 gradio
 ollama
+spaces
+torch
+accelerate
