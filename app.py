@@ -1,4 +1,5 @@
 import os
+import spaces
 import gradio as gr
 from huggingface_hub import InferenceClient
 
@@ -31,6 +32,7 @@ client = InferenceClient(
     token=os.getenv("HF_TOKEN")
 )
 
+@spaces.GPU
 def generate_response(task, prompt):
     if not prompt.strip():
         return "Please enter a prompt or code."
